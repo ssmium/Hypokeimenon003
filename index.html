@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HYPOKEIMENON – Deep Blue Home</title>
+    <!-- Tailwind (CDN JIT) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React 18 UMD -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Standalone (JSX + TS) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      html,body { height: 100%; }
+      body { background:#fff; color:#111; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react,typescript">
+      // ===== SVG ICONS (lucide 대체) =====
+      const Svg = ({children, ...p}: any) => (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>{children}</svg>
+      );
+      const Globe2 = (p:any)=>(<Svg {...p}><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20"/><path d="M12 2a15.3 15.3 0 0 0 0 20"/></Svg>);
+      const SunMedium = (p:any)=>(<Svg {...p}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></Svg>);
+      const MoonStar = (p:any)=>(<Svg {...p}><path d="M12 3a7 7 0 1 0 9 9 8 8 0 1 1-9-9z"/><path d="M19 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z"/></Svg>);
+      const ChevronDown = (p:any)=>(<Svg {...p}><path d="m6 9 6 6 6-6"/></Svg>);
+
+      // ===== THEME =====
+      const THEME = {
+        deep: "#001A33",
+        deep2: "#00264D",
+        light: "#3399FF",
+        text: "#111111",
+        textSub: "#333333",
+        bg: "#FFFFFF",
+        bgSoft: "#F5F7FA",
+        border: "#E6EDF5",
+      };
+
+      // ===== Google Drive 변환/유틸 =====
+      const gdriveToDirect = (url: string) => {
+        try {
+          const m = String(url).match(/\/d\/([^/]+)/);
+          return m ? `https://drive.google.com/uc?export=view&id=${m[1]}` : url;
+        } catch (e) {
+          return url;
+        }
+      };
+      const driveIdFromAny = (u: string) => {
+        try {
+          const byParam = u.match(/[?&]id=([^&]+)/);
+          if (byParam) return byParam[1];
+          const byPath = u.match(/\/d\/([^/]+)/);
+          return byPath ? byPath[1] : null;
+        } catch {
+          return null;
+        }
+      };
+      const placeholderSrc = (label: string, w = 800, h = 500) => {
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
+          <rect width='100%' height='100%' fill='#F2F4F7'/>
+          <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle'
+                font-family='sans-serif' font-size='28' fill='#667085'>${label}</text>
+        </svg>`;
+        return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+      };
+      const USE_CDN_FREE_IMAGES = false;
+      const freeImage = (seed: string, w = 800, h = 500) =>
+        USE_CDN_FREE_IMAGES
+          ? `https://picsum.photos/seed/${encodeURIComponent(seed)}/${w}/${h}`
+          : placeholderSrc(seed.toUpperCase(), w, h);
+
+      // 사용자 제공 이미지
+      const BANNER_URL = gdriveToDirect("https://drive.google.com/file/d/1lM97utwPH3DzEccPRE3ywmj1MeVwi_lN/view?usp=sharing");
+      const GALLERY_URLS = [
+        "https://drive.google.com/file/d/1Y08QnyDvsqXOUMaZn7J8NqFcHEZLO4AG/view?usp=sharing",
+        "https://drive.google.com/file/d/1ZdbS20hQ7uUXC5vOlPvBX85BdJoamNeo/view?usp=sharing",
+        "https://drive.google.com/file/d/1WwuGn2jMOpQ2KoSj-mylsYf5_IAEpuJz/view?usp=sharing",
+        "https://drive.google.com/file/d/10rdg_TG-zcu7JphTAyUwOO7ab6YE7O4n/view?usp=sharing",
+      ].map(gdriveToDirect);
+      const CONTACT_IMG_URL = gdriveToDirect("https://drive.google.com/file/d/11Or_ztGVLZQtPXjN0Ie9l8lbjh6DWz7f/view?usp=sharing");
+      const LOGO_WEALTHY_URL = gdriveToDirect("https://drive.google.com/file/d/1y_bLeipysF2yWJJekCmC1JhlzvUXKIWi/view?usp=sharing");
+      const LOGO_TETHER_URL  = gdriveToDirect("https://drive.google.com/file/d/1gPh3A0gU2nDfczsT7-XTVph9g9URShmu/view?usp=sharing");
+
+      // ===== ROUTES / 외부 링크 =====
+      const ROUTES = {
+        HOME: "#/",
+        ABOUT_INTRO: "#/about/intro",
+        ABOUT_GREETING: "#/about/greeting",
+        ABOUT_HISTORY: "#/about/history",
+        ABOUT_GALLERY: "#/about/gallery",
+        SVC_WEALTHY: "#/services/wealthy",
+        SVC_TETHER: "#/services/tetherback",
+        SVC_GATU: "#/services/gatu",
+        CULTURE_WELFARE: "#/culture/welfare",
+        CULTURE_CSR: "#/culture/csr",
+        CULTURE_ORG: "#/culture/org",
+        NEWS_PRESS: "#/news/press",
+        NEWS_NOTICE: "#/news/notice",
+        CONTACT_MAP: "#/contact/map",
+        CONTACT_INQUIRY: "#/contact/inquiry",
+      } as const;
+
+      const OFFICIAL_URLS = {
+        WEALTHY: "http://wealthyinvestment.co.kr/",
+        TETHER: "https://tetherback.io/",
+        GATU: "https://cafe.naver.com/1djr58",
+      } as const;
+
+      // ===== 데이터 =====
+      type HistoryItem = { month: string; text: string; highlight?: boolean };
+      type HistoryYear = { year: number; items: HistoryItem[] };
+      const HISTORY_WEALTHY: HistoryYear[] = [
+        { year: 2021, items: [{ month: "09월", text: "자사 브랜드 웰시투자그룹 설립" }] },
+        { year: 2025, items: [
+          { month: "02월", text: "[웰시투자그룹]2025 한국소비자만족지수 1위", highlight: true },
+          { month: "03월", text: "웰시투자그룹 확장 이전 (합정역)" },
+        ]},
+      ];
+      const HISTORY_TETHER: HistoryYear[] = [
+        { year: 2025, items: [{ month: "01월", text: "[테더백]2025 한국소비자만족지수 1위", highlight: true }] },
+      ];
+
+      type RoutePath = string;
+
+      // ===== 메뉴 =====
+      const MENU = [
+        { id:"about", label:"회사소개", columns:[{ items:[
+          { label:"소개", path:ROUTES.ABOUT_INTRO },
+          { label:"인사말", path:ROUTES.ABOUT_GREETING },
+          { label:"연혁", path:ROUTES.ABOUT_HISTORY },
+          { label:"전경사진", path:ROUTES.ABOUT_GALLERY },
+        ]}]},
+        { id:"services", label:"사업분야", columns:[
+          { heading:"웰시투자그룹", items:[{ label:"웰시투자그룹", path:ROUTES.SVC_WEALTHY }]},
+          { heading:"테더백", items:[{ label:"테더백", path:ROUTES.SVC_TETHER }]},
+          { heading:"가상화폐투자법", items:[{ label:"가투법", path:ROUTES.SVC_GATU }]},
+        ]},
+        { id:"culture", label:"기업문화", columns:[{ items:[
+          { label:"복리후생", path:ROUTES.CULTURE_WELFARE },
+          { label:"사회공헌", path:ROUTES.CULTURE_CSR },
+          { label:"조직문화", path:ROUTES.CULTURE_ORG },
+        ]}]},
+        { id:"news", label:"소식", columns:[{ items:[
+          { label:"보도자료", path:ROUTES.NEWS_PRESS },
+          { label:"공지사항", path:ROUTES.NEWS_NOTICE },
+        ]}]},
+        { id:"contact", label:"안내", columns:[{ items:[
+          { label:"오시는 길", path:ROUTES.CONTACT_MAP },
+          { label:"문의하기", path:ROUTES.CONTACT_INQUIRY },
+        ]}]},
+      ] as const;
+
+      // ===== 라우팅 =====
+      const getInitialRoute = (): RoutePath =>
+        (window.location.hash ? ("#" + window.location.hash.replace(/^#/, "")) as RoutePath : ROUTES.HOME);
+      const navigate = (to: RoutePath) => {
+        if (window.location.hash !== to) window.location.hash = to;
+      };
+
+      // ====== APP ======
+      function HypokeimenonSite() {
+        const [dark, setDark] = React.useState(false);
+        const [route, setRoute] = React.useState<RoutePath>(getInitialRoute());
+
+        React.useEffect(() => {
+          const onHash = () => setRoute(getInitialRoute());
+          window.addEventListener("hashchange", onHash);
+          return () => window.removeEventListener("hashchange", onHash);
+        }, []);
+
+        // 스모크 테스트(간단)
+        React.useEffect(() => {
+          console.assert(Array.isArray(MENU), "[TEST] MENU exists");
+          console.assert(MENU.find(m=>m.id==="services")?.columns.length===3, "[TEST] services has 3 groups");
+        }, []);
+
+        return (
+          <div style={{ background: THEME.bg, color: THEME.text }}>
+            <Header dark={dark} setDark={setDark} onClickDeep={(path)=>navigate(path)} />
+            {route===ROUTES.HOME && <Home />}
+
+            {route===ROUTES.ABOUT_INTRO && <AboutIntro />}
+            {route===ROUTES.ABOUT_GREETING && <AboutGreeting />}
+            {route===ROUTES.ABOUT_HISTORY && <AboutHistory />}
+            {route===ROUTES.ABOUT_GALLERY && <AboutGallery />}
+
+            {route===ROUTES.SVC_WEALTHY && <WealthyLanding />}
+            {route===ROUTES.SVC_TETHER  && <TetherLanding />}
+            {route===ROUTES.SVC_GATU    && <GatuLanding />}
+
+            {route===ROUTES.CULTURE_WELFARE && <CultureWelfare />}
+            {route===ROUTES.CULTURE_CSR    && <CultureCSR />}
+            {route===ROUTES.CULTURE_ORG    && <CultureOrg />}
+
+            {route===ROUTES.NEWS_PRESS  && <NewsPress />}
+            {route===ROUTES.NEWS_NOTICE && <NewsNoticeBoard />}
+            {route===ROUTES.CONTACT_MAP     && <ContactMap />}
+            {route===ROUTES.CONTACT_INQUIRY && <ContactInquiry />}
+
+            <Footer />
+          </div>
+        );
+      }
+
+      // ===== Header =====
+      function Header({ dark, setDark, onClickDeep }:{dark:boolean; setDark:(b:boolean)=>void; onClickDeep:(p:any)=>void}) {
+        const [navOpen, setNavOpen] = React.useState(false);
+        const [hoverMain, setHoverMain] = React.useState<string|null>(null);
+        const MEGA_COLUMNS = React.useMemo(
+          ()=>MENU.map(m=>({ id:m.id, label:m.label, items:m.columns.flatMap(c=>c.items as any[]) })),
+          []
+        );
+        return (
+          <header className="sticky top-0 z-50 backdrop-blur border-b" style={{ background:"rgba(255,255,255,0.9)", borderColor:THEME.border }}>
+            <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between relative">
+              <button className="flex items-center gap-2" onClick={()=>onClickDeep(ROUTES.HOME)}>
+                <div className="h-8 w-8 rounded grid place-items-center text-white" style={{ background: THEME.deep2 }}>
+                  <Globe2 className="h-4 w-4"/>
+                </div>
+                <span className="block text-sm font-bold" style={{ color: THEME.deep2 }}>HYPOKEIMENON</span>
+              </button>
+
+              <nav
+                className="hidden md:flex items-center gap-6 text-sm relative"
+                onMouseEnter={()=>setNavOpen(true)}
+                onMouseLeave={()=>{ setNavOpen(false); setHoverMain(null); }}
+              >
+                {MENU.map(m=>(
+                  <button
+                    key={m.id}
+                    className="flex items-center gap-1 px-1 py-2 hover:opacity-80"
+                    style={{ color:THEME.textSub, borderBottom: hoverMain===m.id ? `2px solid #4B8E3F` : "2px solid transparent" }}
+                    onMouseEnter={()=>setHoverMain(m.id)}
+                    onFocus={()=>setHoverMain(m.id)}
+                    onClick={()=>setNavOpen(v=>!v)}
+                  >
+                    {m.label}
+                    <ChevronDown className="h-3 w-3"/>
+                  </button>
+                ))}
+                {navOpen && (
+                  <div className="absolute left-1/2 -translate-x-1/2 top-full z-50" style={{ minWidth:"14rem" }}>
+                    <div className="rounded-b-2xl border-x border-b bg-white shadow-xl px-8 py-6" style={{ borderColor:THEME.border }}>
+                      <div className="flex gap-12">
+                        {MEGA_COLUMNS.map(col=>(
+                          <div key={col.id} onMouseEnter={()=>setHoverMain(col.id)}>
+                            <div className="text-sm tracking-wide font-extrabold mb-4 whitespace-nowrap" style={{ color:THEME.text }}>
+                              {col.label}
+                            </div>
+                            <ul className="space-y-2">
+                              {col.items.map((it:any, idx:number)=>(
+                                <li key={`${col.id}-${idx}`}>
+                                  <a
+                                    href={it.path}
+                                    className="inline-block px-1 py-1 text-sm hover:underline whitespace-nowrap"
+                                    onClick={(e)=>{ e.preventDefault(); onClickDeep(it.path); setNavOpen(false); }}
+                                  >{it.label}</a>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </nav>
+
+              <button onClick={()=>setDark(!dark)} className="rounded-full px-3 py-2 text-xs border" style={{ borderColor:THEME.border }}>
+                {dark ? <SunMedium className="h-4 w-4"/> : <MoonStar className="h-4 w-4"/>}
+              </button>
+            </div>
+          </header>
+        );
+      }
+
+      // ===== Home =====
+      function Home() {
+        return (
+          <section className="relative" aria-label="메인 배너">
+            <div className="relative h-[72vh] overflow-hidden" style={{ background: THEME.deep }}>
+              <img
+                src={BANNER_URL}
+                alt="cover"
+                className="absolute inset-0 w-full h-full object-cover"
+                loading="eager"
+                referrerPolicy="no-referrer"
+                onError={(e)=>{
+                  const el = e.currentTarget as HTMLImageElement;
+                  const id = driveIdFromAny(BANNER_URL);
+                  const step = (el as any).dataset.fbk || '0';
+                  if (!id) return;
+                  if (step==='0'){ el.src=`https://drive.google.com/thumbnail?id=${id}&sz=w2000`; (el as any).dataset.fbk='1'; }
+                  else if (step==='1'){ el.src=`https://lh3.googleusercontent.com/d/${id}=w2000`; (el as any).dataset.fbk='2'; }
+                }}
+              />
+              <div className="absolute inset-0" style={{ background:"linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.25))" }} />
+              <div className="relative z-10 h-full max-w-7xl mx-auto px-4 flex flex-col items-start justify-center text-white"></div>
+            </div>
+          </section>
+        );
+      }
+
+      // ===== 공용 Page =====
+      function Page({ title, children }:{title:string; children:React.ReactNode}) {
+        return (
+          <section className="mx-auto max-w-7xl px-4 py-12">
+            <h2 className="text-2xl md:text-3xl font-extrabold" style={{ color: THEME.text }}>{title}</h2>
+            <div className="mt-6 rounded-2xl border bg-white p-6" style={{ borderColor: THEME.border }}>
+              {children}
+            </div>
+          </section>
+        );
+      }
+
+      // ===== About =====
+      function AboutIntro(){ return (
+        <Page title="회사소개 · 소개">
+          <p className="text-sm" style={{ color: THEME.textSub }}>히포케이메논은 브랜드의 본질을 발견하고, 일관된 디자인과 메시지로 시장과 소통합니다.</p>
+        </Page>
+      );}
+      function AboutGreeting(){ return (
+        <Page title="회사소개 · 인사말">
+          <blockquote className="text-sm leading-7" style={{ color: THEME.textSub }}>“변화하는 환경 속에서도 흔들리지 않는 가치를 만들겠습니다.”</blockquote>
+        </Page>
+      );}
+      function AboutHistory(){ return (
+        <Page title="회사소개 · 연혁">
+          <ul className="space-y-2 text-sm" style={{ color: THEME.textSub }}>
+            {["2018.07 비트코인 트레이딩 Team 설립","2021.02 법인 설립 / 12 매출 98억","2022.08 본사 확장 이전","2023 브랜드 혁신 부문 수상","2024.09 IBK 동반자상"]
+              .map((t,i)=><li key={i}>• {t}</li>)}
+          </ul>
+        </Page>
+      );}
+      function AboutGallery(){ return (
+        <Page title="회사소개 · 전경사진">
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {GALLERY_URLS.map((src,i)=>(
+              <div key={i} className="rounded-xl overflow-hidden border" style={{ borderColor: THEME.border }}>
+                <img
+                  src={`${src}#v=${i}`}
+                  alt={`gallery-${i+1}`}
+                  className="w-full h-48 object-cover"
+                  referrerPolicy="no-referrer"
+                  onError={(e)=>{
+                    const el = e.currentTarget as HTMLImageElement;
+                    const id = driveIdFromAny(src);
+                    const step = (el as any).dataset.fbk || '0';
+                    if (!id) return;
+                    if (step==='0'){ el.src=`https://drive.google.com/thumbnail?id=${id}&sz=w1600`; (el as any).dataset.fbk='1'; }
+                    else if (step==='1'){ el.src=`https://lh3.googleusercontent.com/d/${id}=w1600`; (el as any).dataset.fbk='2'; }
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </Page>
+      );}
+
+      // ===== 링크 공통 =====
+      function OfficialLink({ href, children }:{href:string; children:React.ReactNode}) {
+        return (
+          <a href={href} target="_blank" rel="noreferrer noopener"
+             className="inline-flex items-center gap-1 underline underline-offset-4 decoration-[1.5px] hover:opacity-80"
+             style={{ color: THEME.deep2 }}
+             onClick={(e)=>{ if(href==="#") e.preventDefault(); }}>
+            {children} <span aria-hidden>↗</span>
+          </a>
+        );
+      }
+
+      // ===== Services (랜딩 3종) =====
+      function WealthyLanding(){
+        const logoSrc = LOGO_WEALTHY_URL || placeholderSrc("WEALTHY LOGO", 640, 480);
+        return (
+          <Page title="사업분야 · 웰시투자그룹">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <p className="text-sm" style={{ color: THEME.textSub }}>
+                  웰시투자그룹의 비전과 서비스 라인업을 한눈에 볼 수 있는 랜딩입니다.
+                </p>
+                <div className="mt-6"><OfficialLink href={OFFICIAL_URLS.WEALTHY}>공식 사이트</OfficialLink></div>
+                <div className="mt-10">
+                  <h3 className="text-lg font-extrabold" style={{ color: THEME.text }}>히스토리</h3>
+                  <div className="mt-4 space-y-6">
+                    {HISTORY_WEALTHY.map(y=>(
+                      <div key={y.year}>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs" aria-hidden>■</span>
+                          <div className="text-base font-extrabold" style={{ color: THEME.text }}>{y.year}</div>
+                        </div>
+                        <ul className="mt-2 ml-5 space-y-1">
+                          {y.items.map((it,idx)=>(
+                            <li key={idx} className="flex gap-3 text-sm">
+                              <span className="w-8 shrink-0 text-slate-500">{it.month}</span>
+                              <span className={it.highlight ? "font-semibold" : ""} style={{ color: THEME.textSub }}>{it.text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-2xl border bg-white flex items-center justify-center p-6" style={{ borderColor: THEME.border }}>
+                <img
+                  src={logoSrc}
+                  alt="웰시투자그룹 로고"
+                  className="max-h-72 w-auto object-contain"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={(e)=>{
+                    const el = e.currentTarget as HTMLImageElement;
+                    const id = driveIdFromAny(LOGO_WEALTHY_URL);
+                    const step = (el as any).dataset.fbk || '0';
+                    if (!id){ el.src = placeholderSrc('WEALTHY LOGO', 640, 480); return; }
+                    if (step==='0'){ el.src=`https://drive.google.com/thumbnail?id=${id}&sz=w800`; (el as any).dataset.fbk='1'; }
+                    else if (step==='1'){ el.src=`https://lh3.googleusercontent.com/d/${id}=w800`; (el as any).dataset.fbk='2'; }
+                  }}
+                />
+              </div>
+            </div>
+          </Page>
+        );
+      }
+      function TetherLanding(){
+        const logoSrc = LOGO_TETHER_URL || placeholderSrc("TETHER BAG", 640, 480);
+        return (
+          <Page title="사업분야 · 테더백">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <p className="text-sm" style={{ color: THEME.textSub }}>테더백 브랜드 및 제품을 소개하는 랜딩입니다.</p>
+                <div className="mt-6"><OfficialLink href={OFFICIAL_URLS.TETHER}>공식 사이트</OfficialLink></div>
+                <div className="mt-10">
+                  <h3 className="text-lg font-extrabold" style={{ color: THEME.text }}>히스토리</h3>
+                  <div className="mt-4 space-y-6">
+                    {HISTORY_TETHER.map(y=>(
+                      <div key={y.year}>
+                        <div className="flex items-center gap-2"><span className="text-xs" aria-hidden>■</span>
+                          <div className="text-base font-extrabold" style={{ color: THEME.text }}>{y.year}</div>
+                        </div>
+                        <ul className="mt-2 ml-5 space-y-1">
+                          {y.items.map((it,idx)=>(
+                            <li key={idx} className="flex gap-3 text-sm">
+                              <span className="w-8 shrink-0 text-slate-500">{it.month}</span>
+                              <span className={it.highlight ? "font-semibold" : ""} style={{ color: THEME.textSub }}>{it.text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-2xl border bg-white flex items-center justify-center p-6" style={{ borderColor: THEME.border }}>
+                <img
+                  src={logoSrc}
+                  alt="테더백 로고"
+                  className="max-h-72 w-auto object-contain"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={(e)=>{
+                    const el = e.currentTarget as HTMLImageElement;
+                    const id = driveIdFromAny(LOGO_TETHER_URL);
+                    const step = (el as any).dataset.fbk || '0';
+                    if (!id){ el.src = placeholderSrc('TETHER BAG', 640, 480); return; }
+                    if (step==='0'){ el.src=`https://drive.google.com/thumbnail?id=${id}&sz=w800`; (el as any).dataset.fbk='1'; }
+                    else if (step==='1'){ el.src=`https://lh3.googleusercontent.com/d/${id}=w800`; (el as any).dataset.fbk='2'; }
+                  }}
+                />
+              </div>
+            </div>
+          </Page>
+        );
+      }
+      function GatuLanding(){
+        return (
+          <Page title="사업분야 · 가투법">
+            <p className="text-sm" style={{ color: THEME.textSub }}>가상화폐투자법의 미션과 활동을 담는 랜딩입니다.</p>
+            <div className="mt-6"><OfficialLink href={OFFICIAL_URLS.GATU}>공식 사이트</OfficialLink></div>
+          </Page>
+        );
+      }
+
+      // ===== Culture =====
+      function CultureWelfare(){ return (
+        <Page title="기업문화 · 복리후생">
+          <ul className="grid md:grid-cols-2 gap-2 text-sm" style={{ color: THEME.textSub }}>
+            <li>• 10시 출근제 / 최신 업무기기 지원</li>
+            <li>• 커피&스낵바 / 통화부스</li>
+            <li>• 장기근속자 특별휴가 / 생일축하금</li>
+            <li>• 임시공휴일/근로자의 날 휴무</li>
+          </ul>
+        </Page>
+      );}
+      function CultureCSR(){ return (
+        <Page title="기업문화 · 사회공헌(갤러리)">
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {[1,2,3,4,5,6].map(i=>(
+              <div key={i} className="rounded-xl overflow-hidden border" style={{ borderColor: THEME.border }}>
+                <img src={freeImage(`csr-${i}`,800,500)} alt={`사회공헌 갤러리 이미지 ${i}`} className="w-full h-48 object-cover" loading="lazy"/>
+              </div>
+            ))}
+          </div>
+        </Page>
+      );}
+      function CultureOrg(){ return (
+        <Page title="기업문화 · 조직문화">
+          <p className="text-sm" style={{ color: THEME.textSub }}>상호 존중의 호칭 사용과 책임 있는 의사결정을 핵심 가치로 삼습니다.</p>
+        </Page>
+      );}
+
+      // ===== News =====
+      function NewsPress({notice}:{notice?:boolean}){
+        const items = [
+          { id:1, title:"테더백, 2025 한국소비자만족지수 1위", date:"2025-02-10",
+            url:"https://magazine.hankyung.com/business/article/202501067705b",
+            img:"https://img.hankyung.com/photo/202501/AD.39163187.1.png" },
+          { id:2, title:"웰시투자그룹, 2025 한국소비자만족지수 1위", date:"2025-02-20",
+            url:"https://magazine.hankyung.com/business/article/202502104543b",
+            img:"https://img.hankyung.com/photo/202502/AD.39485537.1.jpg" },
+          { id:3, title:"IBK 기업은행 동반자상 수상", date:"2024-09-27",
+            url:"https://www.etnews.com/20240927000122",
+            img:"https://img.etnews.com/news/article/2024/09/27/news-p.v1.20240927.27b48143da87489ab01da6e932d34d1a_P1.jpg" },
+        ];
+        return (
+          <Page title={`소식 · ${notice ? "공지사항" : "보도자료"}`}>
+            <div className="grid md:grid-cols-3 gap-6">
+              {items.map(p=>(
+                <a key={p.id} href={p.url} target="_blank" rel="noreferrer noopener"
+                   className="group rounded-2xl border overflow-hidden bg-white" style={{ borderColor: THEME.border }}>
+                  <img src={p.img} alt={p.title} className="h-36 w-full object-cover" loading="lazy"
+                       referrerPolicy="no-referrer"
+                       onError={(e)=>{ (e.currentTarget as HTMLImageElement).src = freeImage(`news-${p.id}`,800,400); }} />
+                  <div className="p-4">
+                    <div className="text-xs text-slate-500">{p.date}</div>
+                    <div className="mt-1 font-bold group-hover:underline" style={{ color: THEME.text }}>{p.title}</div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </Page>
+        );
+      }
+      function NewsNoticeBoard(){
+        const rows = [
+          { no:122, title:"히포케이메논, '가투법' 브랜드 캠페인 런칭", date:"2025.07.25", author:"뉴스1",  org:"뉴스1",        attach:true },
+          { no:121, title:"[공지] 8월 휴무일 및 근무시간 변경 안내",   date:"2025.07.22", author:"000",   org:"비서·총무파트", notice:true },
+          { no:120, title:"히포케이메논, 신규 브랜드 ‘TETHERBAG’ 출시", date:"2025.07.15", author:"000",   org:"신사업T/F파트", doc:true },
+          { no:120, title:"히포케이메논 9월 신규입사자",               date:"2025.07.15", author:"000",   org:"인사파트" },
+        ];
+        return (
+          <Page title="소식 · 공지사항">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b" style={{ borderColor: THEME.border }}>
+                  <tr>
+                    <th className="w-16 py-3 text-left px-3">번호</th>
+                    <th className="py-3 text-left px-3">제목</th>
+                    <th className="w-32 py-3 text-left px-3">게시일</th>
+                    <th className="w-40 py-3 text-left px-3">작성자 또는 언론사</th>
+                    <th className="w-28 py-3 text-left px-3">언론사</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r,idx)=>(
+                    <tr key={idx} className="border-b last:border-b-0" style={{ borderColor: THEME.border }}>
+                      <td className="py-3 px-3 text-slate-500">{r.no}</td>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2">
+                          {r.attach && <span aria-hidden>📎</span>}
+                          {r.doc && <span aria-hidden>📰</span>}
+                          <span style={{ color: THEME.text }}>{r.title}</span>
+                          {r.notice && (<span className="ml-1 inline-flex items-center rounded-full text-xs px-2 py-0.5"
+                                           style={{ background:"#FFE8CC", color:"#D46B08" }}>공지</span>)}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-slate-600">{r.date}</td>
+                      <td className="py-3 px-3 text-slate-600">{r.author}</td>
+                      <td className="py-3 px-3 text-slate-600">{r.org}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Page>
+        );
+      }
+
+      // ===== Contact =====
+      function ContactMap(){
+        return (
+          <Page title="안내 · 오시는 길">
+            <div className="grid md:grid-cols-2 gap-6 items-start">
+              <div className="rounded-xl overflow-hidden border" style={{ borderColor: THEME.border }}>
+                <img
+                  src={CONTACT_IMG_URL}
+                  alt="오시는 길 이미지"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                  onError={(e)=>{
+                    const el = e.currentTarget as HTMLImageElement;
+                    const id = driveIdFromAny(CONTACT_IMG_URL);
+                    const step = (el as any).dataset.fbk || '0';
+                    if (!id) return;
+                    if (step==='0'){ el.src=`https://drive.google.com/thumbnail?id=${id}&sz=w1600`; (el as any).dataset.fbk='1'; }
+                    else if (step==='1'){ el.src=`https://lh3.googleusercontent.com/d/${id}=w1600`; (el as any).dataset.fbk='2'; }
+                  }}
+                />
+              </div>
+              <div className="text-sm" style={{ color: THEME.textSub }}>
+                서울특별시 마포구 월드컵북로2길 57, 4·5층 (동교동, 금화빌딩)
+                <br/>지하철: 2호선 홍대입구역 2번 출구 1분
+              </div>
+            </div>
+          </Page>
+        );
+      }
+      function ContactInquiry(){
+        const submit = ()=>alert("제출이 완료되었습니다. (데모)");
+        return (
+          <Page title="안내 · 문의하기">
+            <form className="grid gap-3 max-w-xl">
+              <input required placeholder="성함" className="border rounded px-3 py-2" style={{ borderColor: THEME.border }}/>
+              <input required type="email" placeholder="이메일" className="border rounded px-3 py-2" style={{ borderColor: THEME.border }}/>
+              <textarea required rows={6} placeholder="문의 내용" className="border rounded px-3 py-2" style={{ borderColor: THEME.border }}></textarea>
+              <button type="button" className="rounded px-4 py-2 text-sm font-bold border"
+                      style={{ background: THEME.light, borderColor: THEME.light, color:"#fff" }}
+                      onClick={submit}>보내기</button>
+            </form>
+          </Page>
+        );
+      }
+
+      // ===== Footer =====
+      function Footer(){
+        return (
+          <footer className="mt-20 border-t" style={{ borderColor: THEME.border, background: THEME.bg }}>
+            <div className="mx-auto max-w-7xl px-4 py-12 grid sm:grid-cols-2 gap-6 items-center">
+              <div>
+                <div className="flex items-center gap-2">
+                  <div className="h-8 w-8 rounded grid place-items-center text-white" style={{ background: THEME.deep2 }}>
+                    <Globe2 className="h-4 w-4"/>
+                  </div>
+                  <div className="font-bold" style={{ color: THEME.text }}>HYPOKEIMENON</div>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">© {new Date().getFullYear()} 히포케이메논. All rights reserved.</p>
+              </div>
+            </div>
+          </footer>
+        );
+      }
+
+      // ===== Mount =====
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<HypokeimenonSite />);
+    </script>
+  </body>
+</html>
